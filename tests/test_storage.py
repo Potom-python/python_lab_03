@@ -95,6 +95,7 @@ def test_error_in_second_record_preserves_catalog():
     del wrong_fields["manufacturer"]
     catalog = Catalog()
     catalog.add(SENSOR)
+    view = catalog.view()
     bad_mass = dict(first, item_id="AV-3", mass=0)
     with TemporaryDirectory() as directory:
         path = os.path.join(directory, "parts.json")
@@ -107,6 +108,8 @@ def test_error_in_second_record_preserves_catalog():
             assert VALVE.item_id not in catalog
             assert catalog.find_by_category(SENSOR.category) == (SENSOR,)
             assert catalog.find_by_category(VALVE.category) == ()
+            assert list(view) == [SENSOR]
+            assert view.find_by_category(SENSOR.category) == (SENSOR,)
 
 
 def test_load_old_mass_key_and_save_new_key():

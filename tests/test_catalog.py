@@ -77,6 +77,8 @@ def test_search_order_and_independent_results():
     assert saved == catalog.find_by_name("ЛаПаН") == (VALVE, second)
     assert catalog.find_by_name("насос") == ()
     catalog.remove(VALVE.item_id)
+    assert VALVE.item_id not in catalog
+    assert catalog.find_by_category(VALVE.category) == (second,)
     catalog.add(VALVE)
     assert list(catalog) == [SENSOR, second, VALVE]
     assert catalog.find_by_category(VALVE.category) == (second, VALVE)
