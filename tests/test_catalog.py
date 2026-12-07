@@ -10,6 +10,7 @@ from .parts import SENSOR, VALVE
 
 
 def test_valid_part_is_immutable():
+    """Проверяет поля детали и запрет на изменение её ID."""
     assert VALVE.mass == 320
     assert VALVE.manufacturer == "Завод А"
     with pytest.raises(FrozenInstanceError):
@@ -17,6 +18,7 @@ def test_valid_part_is_immutable():
 
 
 def test_bad_text_field():
+    """Проверяет отказ при пустых и неверных текстовых полях."""
     for field in ("item_id", "name", "category", "part_number", "manufacturer"):
         for value in ("", "  ", 42):
             with pytest.raises(InvalidPartError):
@@ -24,18 +26,21 @@ def test_bad_text_field():
 
 
 def test_bad_year():
+    """Проверяет отказ при неверном типе или значении года."""
     for year in (0, date.today().year + 1, 2024.0, True):
         with pytest.raises(InvalidPartError):
             replace(VALVE, year=year)
 
 
 def test_bad_mass():
+    """Проверяет отказ при неверном типе или значении массы."""
     for mass in (0, -1, 0.5, True):
         with pytest.raises(InvalidPartError):
             replace(VALVE, mass=mass)
 
 
 def test_add_get_remove():
+    """Проверяет добавление, получение и удаление детали."""
     catalog = Catalog()
     assert catalog.add(VALVE) is None
     assert len(catalog) == 1
@@ -48,6 +53,7 @@ def test_add_get_remove():
 
 
 def test_failed_operations_preserve_catalog():
+    """Проверяет, что ошибки операций сохраняют прежние детали."""
     catalog = Catalog()
     catalog.add(VALVE)
     with pytest.raises(DuplicateIDError):
@@ -61,6 +67,7 @@ def test_failed_operations_preserve_catalog():
 
 
 def test_search_order_and_independent_results():
+    """Проверяет поиск, порядок деталей и сохранность прежних результатов."""
     catalog = Catalog()
     second = replace(VALVE, item_id="AV-3", name="Клапан сливной", category=" гидравлика ")
     for item in (VALVE, SENSOR, second):
@@ -77,6 +84,7 @@ def test_search_order_and_independent_results():
 
 
 def test_catalog_view_reads_current_details():
+    """Проверяет чтение через представление до и после изменений каталога."""
     catalog = Catalog()
     view = catalog.view()
     assert len(view) == 0
@@ -97,6 +105,7 @@ def test_catalog_view_reads_current_details():
 
 
 def test_catalog_dictionaries_are_internal():
+    """Проверяет защиту словарей от очистки через прежние публичные имена."""
     catalog = Catalog()
     catalog.add(VALVE)
     with pytest.raises(AttributeError):

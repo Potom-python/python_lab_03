@@ -12,11 +12,13 @@ from .parts import SENSOR, VALVE
 
 
 def write_document(path, version, records):
+    """Записывает тестовый JSON с заданной версией и списком записей."""
     with open(path, "w", encoding="utf-8") as file:
         json.dump({"format_version": version, "items": records}, file, ensure_ascii=False)
 
 
 def test_round_trip_replaces_catalog():
+    """Проверяет сохранение и замену каталога данными из файла."""
     catalog = Catalog()
     catalog.add(SENSOR)
     view = catalog.view()
@@ -41,6 +43,7 @@ def test_round_trip_replaces_catalog():
 
 
 def test_empty_load():
+    """Проверяет загрузку пустого списка деталей."""
     catalog = Catalog()
     catalog.add(VALVE)
     with TemporaryDirectory() as directory:
@@ -51,6 +54,7 @@ def test_empty_load():
 
 
 def test_unknown_version():
+    """Проверяет отказ при неподдерживаемой версии JSON."""
     catalog = Catalog()
     with TemporaryDirectory() as directory:
         path = os.path.join(directory, "parts.json")
@@ -62,6 +66,7 @@ def test_unknown_version():
 
 
 def test_bad_document():
+    """Проверяет отказ при повреждённом JSON или неверной структуре файла."""
     catalog = Catalog()
     catalog.add(VALVE)
     documents = (
@@ -84,6 +89,7 @@ def test_bad_document():
 
 
 def test_error_in_second_record_preserves_catalog():
+    """Проверяет сохранность каталога при ошибке во второй записи."""
     first = asdict(VALVE)
     wrong_fields = first.copy()
     del wrong_fields["manufacturer"]
@@ -104,6 +110,7 @@ def test_error_in_second_record_preserves_catalog():
 
 
 def test_load_old_mass_key_and_save_new_key():
+    """Проверяет чтение ключа mass_g и сохранение массы под ключом mass."""
     record = asdict(VALVE)
     record["mass_g"] = record.pop("mass")
     catalog = Catalog()

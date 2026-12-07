@@ -9,6 +9,7 @@ class Catalog:
     FORMAT_VERSION = storage.FORMAT_VERSION
 
     def __init__(self) -> None:
+        """Создаёт пустой каталог со словарями по ID и категории."""
         self.__items: dict[str, AircraftPart] = {}
         self.__items_by_category: dict[str, dict[str, AircraftPart]] = {}
 
@@ -18,7 +19,6 @@ class Catalog:
         Сначала ищет ID в основном словаре. Если ключ уже занят, выдаёт
         DuplicateIDError до изменения словарей. Если ID свободен, приводит
         категорию к одному регистру и убирает крайние пробелы.
-
         После этого сохраняет деталь в основном словаре и в словаре её категории.
         Если категория встречается впервые, setdefault создаёт для неё пустую группу.
         """
@@ -29,6 +29,7 @@ class Catalog:
         self.__items_by_category.setdefault(category, {})[item.item_id] = item
 
     def get(self, item_id: str) -> AircraftPart:
+        """Возвращает деталь по ID или выдаёт PartNotFoundError."""
         try:
             return self.__items[item_id]
         except KeyError:
@@ -52,27 +53,34 @@ class Catalog:
         return item
 
     def find_by_category(self, category: str) -> tuple[AircraftPart, ...]:
+        """Возвращает детали категории в порядке добавления."""
         key = category.strip().casefold()
         group = self.__items_by_category.get(key, {})
         return tuple(group.values())
 
     def find_by_name(self, query: str) -> tuple[AircraftPart, ...]:
+        """Ищет детали по части названия без учёта регистра."""
         needle = query.casefold()
         return tuple(item for item in self if needle in item.name.casefold())
 
     def __len__(self) -> int:
+        """Возвращает число деталей в каталоге."""
         return len(self.__items)
 
     def __iter__(self) -> Iterator[AircraftPart]:
+        """Позволяет перебирать детали в порядке добавления."""
         return iter(self.__items.values())
 
     def __contains__(self, item_id: str) -> bool:
+        """Проверяет, есть ли деталь с указанным ID."""
         return item_id in self.__items
 
     def view(self) -> "CatalogView":
+        """Возвращает представление каталога только для чтения."""
         return CatalogView(self)
 
     def save(self, path: str) -> None:
+        """Сохраняет детали каталога в JSON по указанному пути."""
         storage.save_parts(path, self)
 
     def load(self, path: str) -> None:
@@ -81,7 +89,6 @@ class Catalog:
         Сначала read_parts проверяет содержимое файла и возвращает словарь
         деталей по ID. Затем метод перебирает эти детали в порядке файла
         и добавляет каждую в нужную группу категорий.
-
         Оба словаря присваиваются каталогу в конце. Если чтение или проверка
         записи вызовет ошибку, каталог продолжит использовать прежние словари.
         """
@@ -104,9 +111,11 @@ class CatalogView:
     remove или load, при следующем обращении видит результат операции.
     """
     def __init__(self, catalog: Catalog) -> None:
+        """Запоминает каталог, из которого представление будет читать детали."""
         self.__catalog = catalog
 
     def get(self, item_id: str) -> AircraftPart:
+        """Возвращает деталь из исходного каталога по ID."""
         return self.__catalog.get(item_id)
 
     def find_by_name(self, query: str) -> tuple[AircraftPart, ...]:
@@ -130,10 +139,13 @@ class CatalogView:
         return self.__catalog.find_by_category(category)
 
     def __len__(self) -> int:
+        """Возвращает текущее число деталей в каталоге."""
         return len(self.__catalog)
 
     def __iter__(self) -> Iterator[AircraftPart]:
+        """Позволяет перебирать детали исходного каталога."""
         return iter(self.__catalog)
 
     def __contains__(self, item_id: str) -> bool:
+        """Проверяет наличие ID в исходном каталоге."""
         return item_id in self.__catalog

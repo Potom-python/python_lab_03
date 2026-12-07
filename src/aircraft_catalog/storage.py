@@ -13,11 +13,7 @@ def save_parts(path: str, items: Iterable[AircraftPart]) -> None:
 
     Перебирает items и превращает каждую деталь в словарь через asdict.
     Затем помещает эти словари в массив items и добавляет format_version
-    на верхнем уровне документа. Открывает файл в режиме w, поэтому при
-    повторном сохранении прежнее содержимое заменяется целиком.
-
-    json.dump записывает документ с отступами и сохраняет читаемую кириллицу.
-    После выхода из with файл закрывается.
+    на верхнем уровне документа. Перезаписывает файл.
     """
     document = {"format_version": FORMAT_VERSION, "items": [asdict(item) for item in items]}
     with open(path, "w", encoding="utf-8") as file:

@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 
 
 def run_cli(directory, *args):
+    """Запускает команду в отдельном процессе и возвращает её вывод и код выхода."""
     src = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src"))
     env = dict(os.environ, PYTHONPATH=src, PYTHONIOENCODING="utf-8")
     return subprocess.run([sys.executable, "-m", "aircraft_catalog", *args],
@@ -12,11 +13,13 @@ def run_cli(directory, *args):
 
 
 def valve_args(item_id):
+    """Собирает аргументы для добавления тестового клапана."""
     return ["add", item_id, "--name", "Клапан обратный", "--category", "Гидравлика",
             "--year", "2024", "--part-number", "КО-07", "--mass", "320"]
 
 
 def test_cli_catalog_between_runs():
+    """Проверяет, что разные запуски команд работают с одним файлом каталога."""
     with TemporaryDirectory() as directory:
         empty = run_cli(directory, "list")
         assert empty.returncode == 0 and "Каталог пуст" in empty.stdout
@@ -44,6 +47,7 @@ def test_cli_catalog_between_runs():
 
 
 def test_cli_file_and_errors_preserve_data():
+    """Проверяет выбор файла и сохранность его данных при ошибках команд."""
     with TemporaryDirectory() as directory:
         prefix = ["--file", "второй склад.json"]
         result = run_cli(directory, *prefix, *valve_args("AV-9"))
@@ -68,6 +72,7 @@ def test_cli_file_and_errors_preserve_data():
 
 
 def test_help_and_required_command():
+    """Проверяет справку и ошибку при запуске без команды."""
     with TemporaryDirectory() as directory:
         help_result = run_cli(directory, "--help")
         assert help_result.returncode == 0
