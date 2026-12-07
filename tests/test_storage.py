@@ -8,7 +8,7 @@ import pytest
 from aircraft_catalog.catalog import Catalog
 from aircraft_catalog.errors import CorruptFileError, UnsupportedVersionError
 
-from .parts import SENSOR, VALVE
+from parts import SENSOR, VALVE
 
 
 def write_document(path, version, records):

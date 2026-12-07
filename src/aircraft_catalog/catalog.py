@@ -1,7 +1,7 @@
 from collections.abc import Iterator
 
 from . import storage
-from .errors import DuplicateIDError, PartNotFoundError
+from .errors import DuplicateIDError, InvalidPartError, PartNotFoundError
 from .model import AircraftPart
 
 
@@ -16,12 +16,14 @@ class Catalog:
     def add(self, item: AircraftPart) -> None:
         """Добавляет деталь в каталог по её ID.
 
-        Сначала ищет ID в основном словаре. Если ключ уже занят, выдаёт
-        DuplicateIDError до изменения словарей. Если ID свободен, приводит
+        Сначала проверяет, что передан объект AircraftPart. Затем ищет ID
+        в основном словаре. Если ключ уже занят, выдаёт DuplicateIDError до изменения словарей. Если ID свободен, приводит
         категорию к одному регистру и убирает крайние пробелы.
         После этого сохраняет деталь в основном словаре и в словаре её категории.
         Если категория встречается впервые, setdefault создаёт для неё пустую группу.
         """
+        if not isinstance(item, AircraftPart):
+            raise InvalidPartError("В каталог можно добавить только AircraftPart")
         if item.item_id in self.__items:
             raise DuplicateIDError(f"ID уже занят: {item.item_id}")
         category = item.category.strip().casefold()

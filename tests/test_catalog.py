@@ -1,12 +1,13 @@
 from dataclasses import FrozenInstanceError, replace
 from datetime import date
+from types import SimpleNamespace
 
 import pytest
 
 from aircraft_catalog.catalog import Catalog
 from aircraft_catalog.errors import DuplicateIDError, InvalidPartError, PartNotFoundError
 
-from .parts import SENSOR, VALVE
+from parts import SENSOR, VALVE
 
 
 def test_valid_part_is_immutable():
@@ -115,4 +116,18 @@ def test_catalog_dictionaries_are_internal():
     with pytest.raises(AttributeError):
         catalog.items_by_category.clear()
     assert catalog.get(VALVE.item_id) == VALVE
+    assert catalog.find_by_category(VALVE.category) == (VALVE,)
+
+
+def test_add_rejects_non_aircraft_part():
+    """Проверяет отказ при добавлении объекта, который прошёл мимо конструктора детали."""
+    catalog = Catalog()
+    catalog.add(VALVE)
+    fake_part = SimpleNamespace(item_id="BAD", category=VALVE.category, mass=-1)
+
+    with pytest.raises(InvalidPartError, match="AircraftPart"):
+        catalog.add(fake_part)
+
+    assert "BAD" not in catalog
+    assert list(catalog) == [VALVE]
     assert catalog.find_by_category(VALVE.category) == (VALVE,)
