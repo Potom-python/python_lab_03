@@ -9,8 +9,8 @@ class Catalog:
     FORMAT_VERSION = storage.FORMAT_VERSION
 
     def __init__(self) -> None:
-        self.items: dict[str, AircraftPart] = {}
-        self.items_by_category: dict[str, dict[str, AircraftPart]] = {}
+        self.__items: dict[str, AircraftPart] = {}
+        self.__items_by_category: dict[str, dict[str, AircraftPart]] = {}
 
     def add(self, item: AircraftPart) -> None:
         """Добавляет деталь в каталог по её ID.
@@ -22,15 +22,15 @@ class Catalog:
         После этого сохраняет деталь в основном словаре и в словаре её категории.
         Если категория встречается впервые, setdefault создаёт для неё пустую группу.
         """
-        if item.item_id in self.items:
+        if item.item_id in self.__items:
             raise DuplicateIDError(f"ID уже занят: {item.item_id}")
         category = item.category.strip().casefold()
-        self.items[item.item_id] = item
-        self.items_by_category.setdefault(category, {})[item.item_id] = item
+        self.__items[item.item_id] = item
+        self.__items_by_category.setdefault(category, {})[item.item_id] = item
 
     def get(self, item_id: str) -> AircraftPart:
         try:
-            return self.items[item_id]
+            return self.__items[item_id]
         except KeyError:
             raise PartNotFoundError(f"Деталь не найдена: {item_id}") from None
 
@@ -44,16 +44,16 @@ class Catalog:
         """
         item = self.get(item_id)
         category = item.category.strip().casefold()
-        group = self.items_by_category[category]
-        del self.items[item_id]
+        group = self.__items_by_category[category]
+        del self.__items[item_id]
         del group[item_id]
         if not group:
-            del self.items_by_category[category]
+            del self.__items_by_category[category]
         return item
 
     def find_by_category(self, category: str) -> tuple[AircraftPart, ...]:
         key = category.strip().casefold()
-        group = self.items_by_category.get(key, {})
+        group = self.__items_by_category.get(key, {})
         return tuple(group.values())
 
     def find_by_name(self, query: str) -> tuple[AircraftPart, ...]:
@@ -61,13 +61,13 @@ class Catalog:
         return tuple(item for item in self if needle in item.name.casefold())
 
     def __len__(self) -> int:
-        return len(self.items)
+        return len(self.__items)
 
     def __iter__(self) -> Iterator[AircraftPart]:
-        return iter(self.items.values())
+        return iter(self.__items.values())
 
     def __contains__(self, item_id: str) -> bool:
-        return item_id in self.items
+        return item_id in self.__items
 
     def view(self) -> "CatalogView":
         return CatalogView(self)
@@ -91,8 +91,8 @@ class Catalog:
             category = item.category.strip().casefold()
             items_by_category.setdefault(category, {})[item.item_id] = item
 
-        self.items = items
-        self.items_by_category = items_by_category
+        self.__items = items
+        self.__items_by_category = items_by_category
 
 
 class CatalogView:

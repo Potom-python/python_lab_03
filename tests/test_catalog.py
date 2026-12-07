@@ -94,3 +94,14 @@ def test_catalog_view_reads_current_details():
     catalog.remove(VALVE.item_id)
     assert VALVE.item_id not in view
     assert view.find_by_category("гидравлика") == ()
+
+
+def test_catalog_dictionaries_are_internal():
+    catalog = Catalog()
+    catalog.add(VALVE)
+    with pytest.raises(AttributeError):
+        catalog.items.clear()
+    with pytest.raises(AttributeError):
+        catalog.items_by_category.clear()
+    assert catalog.get(VALVE.item_id) == VALVE
+    assert catalog.find_by_category(VALVE.category) == (VALVE,)
