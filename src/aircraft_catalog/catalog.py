@@ -1,0 +1,139 @@
+from collections.abc import Iterator
+
+from . import storage
+from .errors import DuplicateIDError, PartNotFoundError
+from .model import AircraftPart
+
+
+class Catalog:
+    FORMAT_VERSION = storage.FORMAT_VERSION
+
+    def __init__(self) -> None:
+        self.items: dict[str, AircraftPart] = {}
+        self.items_by_category: dict[str, dict[str, AircraftPart]] = {}
+
+    def add(self, item: AircraftPart) -> None:
+        """Добавляет деталь в каталог по её ID.
+
+        Сначала ищет ID в основном словаре. Если ключ уже занят, выдаёт
+        DuplicateIDError до изменения словарей. Если ID свободен, приводит
+        категорию к одному регистру и убирает крайние пробелы.
+
+        После этого сохраняет деталь в основном словаре и в словаре её категории.
+        Если категория встречается впервые, setdefault создаёт для неё пустую группу.
+        """
+        if item.item_id in self.items:
+            raise DuplicateIDError(f"ID уже занят: {item.item_id}")
+        category = item.category.strip().casefold()
+        self.items[item.item_id] = item
+        self.items_by_category.setdefault(category, {})[item.item_id] = item
+
+    def get(self, item_id: str) -> AircraftPart:
+        try:
+            return self.items[item_id]
+        except KeyError:
+            raise PartNotFoundError(f"Деталь не найдена: {item_id}") from None
+
+    def remove(self, item_id: str) -> AircraftPart:
+        """Удаляет деталь из каталога и возвращает её.
+
+        Сначала вызывает get, чтобы получить деталь по ID и узнать её категорию.
+        Если такого ID нет, get выдаёт PartNotFoundError до удаления.
+        Затем метод удаляет ID из основного словаря и из группы этой категории.
+        Если в группе больше нет деталей, удаляет её из индекса категорий.
+        """
+        item = self.get(item_id)
+        category = item.category.strip().casefold()
+        group = self.items_by_category[category]
+        del self.items[item_id]
+        del group[item_id]
+        if not group:
+            del self.items_by_category[category]
+        return item
+
+    def find_by_category(self, category: str) -> tuple[AircraftPart, ...]:
+        key = category.strip().casefold()
+        group = self.items_by_category.get(key, {})
+        return tuple(group.values())
+
+    def find_by_name(self, query: str) -> tuple[AircraftPart, ...]:
+        needle = query.casefold()
+        return tuple(item for item in self if needle in item.name.casefold())
+
+    def __len__(self) -> int:
+        return len(self.items)
+
+    def __iter__(self) -> Iterator[AircraftPart]:
+        return iter(self.items.values())
+
+    def __contains__(self, item_id: str) -> bool:
+        return item_id in self.items
+
+    def view(self) -> "CatalogView":
+        return CatalogView(self)
+
+    def save(self, path: str) -> None:
+        storage.save_parts(path, self)
+
+    def load(self, path: str) -> None:
+        """Загружает каталог из JSON и строит индекс по категориям.
+
+        Сначала read_parts проверяет содержимое файла и возвращает словарь
+        деталей по ID. Затем метод перебирает эти детали в порядке файла
+        и добавляет каждую в нужную группу категорий.
+
+        Оба словаря присваиваются каталогу в конце. Если чтение или проверка
+        записи вызовет ошибку, каталог продолжит использовать прежние словари.
+        """
+        items = storage.read_parts(path)
+        items_by_category = {}
+        for item in items.values():
+            category = item.category.strip().casefold()
+            items_by_category.setdefault(category, {})[item.item_id] = item
+
+        self.items = items
+        self.items_by_category = items_by_category
+
+
+class CatalogView:
+    """Предоставляет операции чтения исходного каталога.
+
+    Хранит ссылку на Catalog. Каждый поиск вызывает соответствующий метод
+    этого каталога. Обход, len и проверка ID через in тоже берут данные
+    из текущего состояния. Поэтому представление, созданное до add,
+    remove или load, при следующем обращении видит результат операции.
+    """
+    def __init__(self, catalog: Catalog) -> None:
+        self.__catalog = catalog
+
+    def get(self, item_id: str) -> AircraftPart:
+        return self.__catalog.get(item_id)
+
+    def find_by_name(self, query: str) -> tuple[AircraftPart, ...]:
+        """Возвращает детали, в названии которых встречается запрос.
+
+        Сначала приводит запрос к форме для сравнения без учёта регистра.
+        Затем перебирает каталог и проверяет, входит ли запрос в название
+        каждой детали после casefold. Совпадения попадают в кортеж
+        в порядке добавления деталей.
+        """
+        return self.__catalog.find_by_name(query)
+
+    def find_by_category(self, category: str) -> tuple[AircraftPart, ...]:
+        """Возвращает детали указанной категории в порядке добавления.
+
+        Сначала убирает крайние пробелы из запроса и приводит его к одному
+        регистру через casefold. Затем ищет группу по этому ключу в индексе.
+        Если группа найдена, собирает её детали в кортеж. Если группы нет,
+        возвращает пустой кортеж.
+        """
+        return self.__catalog.find_by_category(category)
+
+    def __len__(self) -> int:
+        return len(self.__catalog)
+
+    def __iter__(self) -> Iterator[AircraftPart]:
+        return iter(self.__catalog)
+
+    def __contains__(self, item_id: str) -> bool:
+        return item_id in self.__catalog
